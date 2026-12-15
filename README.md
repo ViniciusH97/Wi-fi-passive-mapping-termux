@@ -1,70 +1,98 @@
-# WI-FI Passive Mapping Termux
+# Wi-Fi Passive Mapping com Termux
 
-## Objetivo
+Mapeamento de pontos de acesso (APs) Wi-Fi visíveis usando apenas o Android,
+sem root: o script coleta SSID, BSSID, sinal e frequência dos APs ao redor,
+junto com a localização e o horário, e grava tudo em JSON válido.
 
-Realizar o mapeamento de APs(Access Points) com o uso de ferramenta mobile sem a necessidade de root. 
+O script **não conecta** em nenhuma rede, não autentica, não quebra senha,
+não faz deauth e não captura tráfego. Ele apenas lê o resultado do scan que o
+próprio Android fornece via Termux:API. Ainda assim, "passivo" não significa
+invisível: durante scans o Android pode emitir probe requests.
 
-Antes de iniciar o mapeamento e utilizar as ferramentas, é necessário ter conhecimento prévio do terminal shell, para que possamos manipular arquivos e navegar nas pastas onde serão armazenados os scripts e resultados.
+## Privacidade — leia antes de coletar
 
-## Emulador de Terminal para Android
+SSID, BSSID, GPS preciso e horário formam um registro de onde você esteve e
+das redes ao redor, incluindo casa, vizinhos e empresas. Trate o resultado
+bruto como dado sensível:
 
-O aplicativo essencial para esse mapeamennto será o Termux.
+- Não publique nem compartilhe o JSON bruto.
+- Para compartilhar, colete com `--sanitizar`: oculta o SSID, mascara o BSSID
+  e arredonda o GPS para cerca de 1 km.
+- Resultados `*.json` estão no `.gitignore` para não irem ao Git por acidente.
+- Colete apenas onde você tem autorização e apague o que não for mais usar.
 
-<img width="100" height="100" alt="4dca8e0edabe9ede" src="https://github.com/user-attachments/assets/7422dde9-5a28-4ac0-b6f3-288f5eeb0f97" />
+## Instalação
 
-## O que é o Termux?
-O Termux é um aplicativo que simula o terminal shell no smartphone Android, ele pode ser baixado tanto na PlayStore quanto via F-Droid. Porém, como vamos utilizar o Termux para realizar um mapeamento de rede utilizando a interface WI-FI e GPS, será necessário realizar o download do Termux:API. O Termux:API é um add-on, ele permite que scripts ou comandos executados no Termux interajam com as funcionalidades do Android, como por exemplo: GPS, câmera, chamadas, SMS, brilho da tela, entre outros. 
+1. Instale o **Termux** e o **Termux:API** pelo [F-Droid](https://f-droid.org/)
+   (as versões da Play Store são antigas e podem não funcionar com a API).
+   Os dois apps precisam vir da mesma fonte para a integração funcionar.
 
-### Como instalar o Termux?
+   <img width="100" height="100" alt="Termux" src="https://github.com/user-attachments/assets/7422dde9-5a28-4ac0-b6f3-288f5eeb0f97" />
 
-Para instalar a última versão do Termux no seu smartphone, é recomendado instalar pela plataforma de aplicativos chamada de F-Droid. A versão disponível na loja da Google (Google Play Store) geralmente são disponibilizadas versões antigas que não possuem o suporte adequado para o Termux:API. Nesse caso, vamos baixar o F-Droid em seu site oficial clicando [aqui](https://f-droid.org/).
+2. Abra o Termux, atualize os pacotes e instale as dependências:
 
-1. Instale o apk do aplicativo F-Droid, e abra-o. Você verá um ícone de uma lupa verde, clique nela e abrirá a tela de pesquisa de apps. Digite Termux, selecione e pressione instalar.
+   ```bash
+   pkg update && pkg upgrade
+   pkg install termux-api jq
+   ```
 
-![IMG_20250804_210157](https://github.com/user-attachments/assets/88db82f6-07f2-4d6e-b668-b82109826e48)
+3. Conceda ao Termux a permissão de **localização** nas configurações do
+   Android. Sem ela, o Android retorna lista vazia de APs e nega o GPS.
+4. Ligue o Wi-Fi e a localização do aparelho e teste:
 
-2. Após instalar o Termux, é recomendado que inicie pela primeira vez, para que seja aceito as permissões mínimas.
+   ```bash
+   termux-wifi-scaninfo
+   termux-location
+   ```
 
-3. Em seguida, abra o F-Droid novamente, clique na lupa verde, e pesquise: Termux API, e instale também.
-
-![IMG_20250804_211503](https://github.com/user-attachments/assets/88f312b5-7f90-4f5d-aece-645057b49a9f)
-
-Desabilite as opções recomendadas e feche.
-
-4. Abra o Termux e instale o pacote Termux:API, digite o comando abaixo:
-
-```bash
-~ $ pkg install termux-api
-```
-
-5. Nesse momento, inicie o Termux e atualize as listas de pacotes com `pkg update`, e atualize os pacotes com `pkg upgrade`.
-
-Agora seu Termux está atualizado e pronto para utilizar as ferramentas necessárias para o mapeamento utilizando as funcionalidade do Android com o Termux:API. Para testar se realmente o Termux:API está instalado e funcionando corretamente, habilite o wifi e a localização do seu smartphone e rode o comando no terminal:
-
-```bash
-~ $ termux-location
-```
-
-> OBS: Não esqueça de habilitar o GPS e o wi-fi do smartphone para realziar os testes
-
-A saída será algo parecido com isso:
-
-![Termux2](https://github.com/user-attachments/assets/1c99be24-4ec6-4d16-94e1-daadc960f2d2)
-
-Se aparecer as coordenadas como na imagem acima, significa que o Termux:API funcionou corretamente.E agora poderá testar o comando para escaneamento dos APs:
+## Uso
 
 ```bash
-~ $ termux-wifi-scaninfo
+git clone https://github.com/ViniciusH97/Wi-fi-passive-mapping-termux.git
+cd Wi-fi-passive-mapping-termux
+chmod +x scanwf.sh
+
+# Uma coleta, gravando em resultado.json
+./scanwf.sh resultado
+
+# Cinco coletas, a cada 30 segundos, já sanitizado para compartilhar
+./scanwf.sh resultado --vezes 5 --intervalo 30 --sanitizar
+
+# Sem GPS
+./scanwf.sh resultado --sem-localizacao
+
+./scanwf.sh --help
 ```
 
-A saída será algo como:
+O arquivo de saída não é sobrescrito sem `--force`. Erros comuns (comando
+ausente, Wi-Fi ou GPS desligados, permissão negada, limite de scans do
+Android) são avisados com a causa provável, sem gerar arquivo quebrado.
 
-![Termux1](https://github.com/user-attachments/assets/77fe28df-2caf-425e-8561-ebc571c166d2)
+## Exemplo de saída (sanitizado)
 
-### Automatizando o escaneamento 
+Veja [exemplo-sanitizado.json](exemplo-sanitizado.json):
 
-Após os testes serem concluidos e obtivemos os resultados, devemos automatizar o escaneamneto. Nesse caso, será necessário utilizar a linguagem do shell chamada de linguagem bash script.
+```json
+[{"wifi": [{"ssid": "[oculto]", "bssid": "aa:bb:cc:xx:xx:xx", "rssi": -50,
+"frequency_mhz": 2437}], "location": {"latitude": -23.69, "longitude": -46.57,
+"accuracy": 12.0, "provider": "gps"}, "date": "2026-12-15T10:55:00-03:00"}]
+```
 
-O script que desenvolvi para que esse escaneamento é automatizado de forma que os dados dos APs(pontos de acessos) sejam coletados e armazenados em arquivos de formato JSON. Sendo elas: A localização, as informações dos APs e a data e hora do escaneamento.
+A data é gravada em ISO 8601 com fuso horário.
 
+## Limitações
 
+- O Android limita a frequência de scans Wi-Fi; coletas muito seguidas podem
+  retornar a mesma lista ou lista vazia.
+- A precisão do GPS e os campos retornados variam por aparelho e versão do
+  Android.
+- Sem permissão de localização, não há scan nem GPS — é uma restrição do
+  Android, não do script.
+
+## Testes
+
+Os testes simulam os comandos `termux-*` e rodam em qualquer Linux com `jq`:
+
+```bash
+bash tests/run_tests.sh
+```
