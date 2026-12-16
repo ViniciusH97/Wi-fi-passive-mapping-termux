@@ -1,0 +1,3 @@
+# Resultados de coleta contêm SSID, BSSID e GPS: nunca versionar.
+*.json
+!exemplo-sanitizado.json
